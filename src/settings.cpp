@@ -163,6 +163,8 @@ Settings Settings::loadFromFile(const QString &path)
     if (o.contains(QStringLiteral("sideWidth")))
         s.sideWidth = o.value(QStringLiteral("sideWidth")).toInt();
     s.lastPeer = o.value(QStringLiteral("lastPeer")).toString().trimmed();
+    s.firewallOkExe = o.value(QStringLiteral("firewallOkExe")).toString().trimmed();
+    s.firewallPromptedExe = o.value(QStringLiteral("firewallPromptedExe")).toString().trimmed();
     s.pinnedPeers.clear();
     if (o.contains(QStringLiteral("pinnedPeers")) && o.value(QStringLiteral("pinnedPeers")).isArray()) {
         const QJsonArray arr = o.value(QStringLiteral("pinnedPeers")).toArray();
@@ -210,6 +212,10 @@ bool Settings::saveToFile(const QString &path) const
     o.insert(QStringLiteral("sideWidth"), sideWidth);
     if (!lastPeer.trimmed().isEmpty())
         o.insert(QStringLiteral("lastPeer"), lastPeer.trimmed());
+    if (!firewallOkExe.trimmed().isEmpty())
+        o.insert(QStringLiteral("firewallOkExe"), firewallOkExe.trimmed());
+    if (!firewallPromptedExe.trimmed().isEmpty())
+        o.insert(QStringLiteral("firewallPromptedExe"), firewallPromptedExe.trimmed());
     if (!pinnedPeers.isEmpty()) {
         QJsonArray pins;
         for (int i = 0; i < pinnedPeers.size(); ++i)

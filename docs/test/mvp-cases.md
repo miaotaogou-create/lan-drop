@@ -58,6 +58,14 @@
 - 类型：手测
 - 结果：通过。2026-09-21 两边列表都是 1 台在线：Windows 看到 qwer-pc 10.100.20.22:8848，麒麟看到 omen 10.100.20.223:8848。文字与小文件双向都落到了对端聊天区和下载目录（Windows `downloads/from-kylin-now.txt`，麒麟 `~/landrop/downloads/from-windows.txt`）
 
+### TC-06b Windows 自动放行防火墙
+- 对应验收：F1–F5（`docs/requirements/20261209-windows-firewall-auto.md`）
+- 前置：Windows；防火墙中无名为 `LanDrop` 的入站规则（或先删掉）
+- 步骤：启动局域快传 → 若弹出 UAC 则同意 → 打开「Windows 防火墙 → 允许的应用 / 高级规则」查看；再退出重开；另测拒绝 UAC 一次；`landrop --self-check`
+- 期望：同意后出现指向当前 exe 的入站规则；再启不弹 UAC；拒绝后仍可进界面且同路径不连弹；自检通过且不弹 UAC
+- 类型：手测
+- 结果：待手测
+
 ### TC-07 大文件
 - 对应验收：A4
 - 步骤：本机向自己的 `POST /api/upload` 送 100MB

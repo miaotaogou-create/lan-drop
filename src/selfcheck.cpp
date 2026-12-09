@@ -2,6 +2,7 @@
 
 #include "chatrender.h"
 #include "files.h"
+#include "firewall.h"
 #include "discovery.h"
 #include "fmtutil.h"
 #include "mainwindow.h"
@@ -56,6 +57,11 @@ int runSelfCheck()
         return fail("broadcast");
     if (!broadcastAddress(QStringLiteral("10.0.0.1"), QStringLiteral("255.255.255.255")).isEmpty())
         return fail("host route");
+    if (Firewall::ruleName() != QLatin1String("LanDrop"))
+        return fail("fw rule name");
+    if (Firewall::quoteNetshProgram(QStringLiteral("C:/a b/landrop.exe"))
+        != QLatin1String("\"C:\\a b\\landrop.exe\""))
+        return fail("fw quote");
     if (deviceKindFromOs(QStringLiteral("windows")) != 0)
         return fail("kind laptop");
     if (deviceKindFromOs(QStringLiteral("android")) != 1)

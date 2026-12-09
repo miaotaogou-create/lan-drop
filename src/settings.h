@@ -39,6 +39,9 @@ struct Settings {
     bool windowMaximized = false;
     int sideWidth = 0; // ≤0 表示未记忆，启动用 300
     QString lastPeer; // 最近选中的对端 ip:port；空=未记忆
+    // Windows 防火墙：已成功放行 / 已弹过 UAC 的 exe 路径（原生分隔符）；空=尚未记录
+    QString firewallOkExe;
+    QString firewallPromptedExe;
 
     static QString filePath();
     static Settings defaults();

@@ -1,6 +1,7 @@
 ﻿#include "mainwindow.h"
 
 #include "autostart.h"
+#include "firewall.h"
 #include "chatrender.h"
 #include "discovery.h"
 #include "files.h"
@@ -2485,6 +2486,19 @@ void MainWindow::boot()
     m_id = deviceId();
     const QString downloadAbs = m_settings.resolvedDownloadDir();
     QDir().mkpath(downloadAbs);
+    // Windows：先尽量放行本 exe 入站（可能弹一次 UAC），再监听端口
+    {
+        Firewall::State fw;
+        fw.okExe = m_settings.firewallOkExe;
+        fw.promptedExe = m_settings.firewallPromptedExe;
+        Firewall::ensureAppInbound(&fw, true, 0);
+        if (fw.okExe != m_settings.firewallOkExe
+            || fw.promptedExe != m_settings.firewallPromptedExe) {
+            m_settings.firewallOkExe = fw.okExe;
+            m_settings.firewallPromptedExe = fw.promptedExe;
+            m_settings.save();
+        }
+    }
     m_disc->setIdentity(m_id, m_settings.deviceName, m_settings.port);
     m_http->setInfo(m_id, m_settings.deviceName, m_settings.port);
     m_http->setDownloadDir(downloadAbs);
