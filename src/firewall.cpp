@@ -6,9 +6,7 @@
 #include <QStringList>
 
 #ifdef Q_OS_WIN
-#include <string>
 #include <windows.h>
-#include <shellapi.h>
 #endif
 
 QString Firewall::ruleName()
@@ -90,7 +88,6 @@ static bool rulePointsToExe(const QString &exe)
             continue;
         QString val = line.mid(colon + 1).trimmed();
         val = QDir::toNativeSeparators(val).toLower();
-        // 去掉展示里可能带的引号
         if (val.startsWith(QLatin1Char('"')) && val.endsWith(QLatin1Char('"')) && val.size() >= 2)
             val = val.mid(1, val.size() - 2);
         if (val == want)
@@ -125,36 +122,7 @@ static bool applyRuleSilent(const QString &exe)
     return code == 0 && rulePointsToExe(exe);
 }
 
-static bool applyRuleElevated(const QString &exe)
-{
-    const QString prog = Firewall::quoteNetshProgram(exe);
-    const QString name = Firewall::ruleName();
-    // delete 失败也继续 add
-    const QString params = QStringLiteral(
-                               "/c netsh advfirewall firewall delete rule name=%1 >nul 2>&1 "
-                               "& netsh advfirewall firewall add rule name=%1 dir=in action=allow "
-                               "program=%2 enable=yes profile=any")
-                               .arg(name, prog);
-
-    SHELLEXECUTEINFOW sei;
-    ZeroMemory(&sei, sizeof(sei));
-    sei.cbSize = sizeof(sei);
-    sei.fMask = SEE_MASK_NOCLOSEPROCESS;
-    sei.lpVerb = L"runas";
-    sei.lpFile = L"cmd.exe";
-    const std::wstring wparams = params.toStdWString();
-    sei.lpParameters = wparams.c_str();
-    sei.nShow = SW_HIDE;
-    if (!ShellExecuteExW(&sei))
-        return false;
-    if (sei.hProcess) {
-        WaitForSingleObject(sei.hProcess, 30000);
-        CloseHandle(sei.hProcess);
-    }
-    return rulePointsToExe(exe);
-}
-
-bool Firewall::ensureAppInbound(State *state, bool allowElevate, QString *detail)
+bool Firewall::ensureAppInbound(State *state, QString *detail)
 {
     const QString exe = currentExeNative();
     if (exe.isEmpty()) {
@@ -185,37 +153,17 @@ bool Firewall::ensureAppInbound(State *state, bool allowElevate, QString *detail
         return true;
     }
 
-    const bool alreadyPrompted = state && sameExePath(state->promptedExe, exe);
-    if (!allowElevate || alreadyPrompted) {
-        if (detail)
-            *detail = alreadyPrompted
-                ? QString::fromUtf8(u8"需要管理员权限放行防火墙（本路径已询问过）")
-                : QString::fromUtf8(u8"写入防火墙失败（权限不足）");
-        return false;
-    }
-
-    if (state)
-        state->promptedExe = exe;
-
-    if (applyRuleElevated(exe)) {
-        if (state)
-            state->okExe = exe;
-        if (detail)
-            *detail = QString::fromUtf8(u8"已提权写入防火墙规则");
-        return true;
-    }
-
+    // 无管理员权限时不提权：随后 TCP/UDP 监听由系统弹出「允许访问」（便携飞Q 同类）
     if (detail)
-        *detail = QString::fromUtf8(u8"用户取消或提权写入失败");
+        *detail = QString::fromUtf8(u8"无管理员权限，等待系统防火墙提示");
     return false;
 }
 
 #else
 
-bool Firewall::ensureAppInbound(State *state, bool allowElevate, QString *detail)
+bool Firewall::ensureAppInbound(State *state, QString *detail)
 {
     Q_UNUSED(state);
-    Q_UNUSED(allowElevate);
     if (detail)
         *detail = QString::fromUtf8(u8"非 Windows，跳过");
     return true;

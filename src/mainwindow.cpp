@@ -2486,16 +2486,13 @@ void MainWindow::boot()
     m_id = deviceId();
     const QString downloadAbs = m_settings.resolvedDownloadDir();
     QDir().mkpath(downloadAbs);
-    // Windows：先尽量放行本 exe 入站（可能弹一次 UAC），再监听端口
+    // Windows：尽量静默放行本 exe；失败不提权/不弹黑框，交给随后监听时的系统「允许访问」
     {
         Firewall::State fw;
         fw.okExe = m_settings.firewallOkExe;
-        fw.promptedExe = m_settings.firewallPromptedExe;
-        Firewall::ensureAppInbound(&fw, true, 0);
-        if (fw.okExe != m_settings.firewallOkExe
-            || fw.promptedExe != m_settings.firewallPromptedExe) {
+        Firewall::ensureAppInbound(&fw, 0);
+        if (fw.okExe != m_settings.firewallOkExe) {
             m_settings.firewallOkExe = fw.okExe;
-            m_settings.firewallPromptedExe = fw.promptedExe;
             m_settings.save();
         }
     }
